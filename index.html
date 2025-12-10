@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Progressive Web App Test">
+    <meta name="theme-color" content="#2196f3">
+    <title>PWA Test App</title>
+    <link rel="manifest" href="manifest.json">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #2196f3;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .status-card {
+            background: #fff;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .status-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+        
+        .status-dot.active {
+            background: #4caf50;
+            box-shadow: 0 0 8px rgba(76, 175, 80, 0.5);
+        }
+        
+        .status-dot.error {
+            background: #f44336;
+        }
+        
+        .gradient-box {
+            width: 100%;
+            height: 150px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #2196f3;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .btn {
+            background: #2196f3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #1976d2;
+        }
+        
+        .btn-danger {
+            background: #f44336;
+        }
+        
+        .btn-danger:hover {
+            background: #d32f2f;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+        
+        .cache-list {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .cache-item {
+            padding: 8px;
+            background: white;
+            margin: 5px 0;
+            border-radius: 4px;
+            font-size: 14px;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 PWA Service Worker Test</h1>
+        
+        <div class="info">
+            <strong>📱 Progressive Web App</strong><br>
+            Bu sahifa offline rejimda ishlashi mumkin. Service Worker faollashtirilgandan keyin internetni o'chirib ko'ring!
+        </div>
+        
+        <div class="status-card">
+            <h3>Service Worker holati</h3>
+            <div class="status">
+                <div class="status-dot" id="sw-dot"></div>
+                <span id="sw-status">Yuklanmoqda...</span>
+            </div>
+        </div>
+        
+        <div class="status-card">
+            <h3>Cache holati</h3>
+            <div class="status">
+                <div class="status-dot" id="cache-dot"></div>
+                <span id="cache-status">Tekshirilmoqda...</span>
+            </div>
+            <div id="cache-list" class="cache-list" style="display: none;"></div>
+        </div>
+        
+        <div class="status-card">
+            <h3>Tarmoq holati</h3>
+            <div class="status">
+                <div class="status-dot" id="network-dot"></div>
+                <span id="network-status">Online</span>
+            </div>
+        </div>
+        
+        <div class="gradient-box">
+            <div id="loader" class="loader"></div>
+        </div>
+        
+        <div class="gradient-box" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            PWA Test Content
+        </div>
+        
+        <div class="controls">
+            <button class="btn" onclick="checkCaches()">Cache'ni tekshirish</button>
+            <button class="btn" onclick="updateSW()">SW ni yangilash</button>
+            <button class="btn btn-danger" onclick="clearAll()">Hammasini tozalash</button>
+        </div>
+    </div>
+
+    <script>
+        // Service Worker ro'yxatdan o'tkazish
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker
+                    .register("service-worker.js")
+                    .then(registration => {
+                        console.log("✅ SW registered:", registration);
+                        updateStatus("sw", "active", "Service Worker faol ✅");
+                        
+                        // Yangilanishlarni tekshirish
+                        registration.addEventListener("updatefound", () => {
+                            console.log("🔄 SW yangilanishi topildi");
+                            updateStatus("sw", "active", "Service Worker yangilanmoqda...");
+                        });
+                        
+                        // SW tayyor bo'lganida
+                        navigator.serviceWorker.ready.then(() => {
+                            console.log("✅ SW tayyor");
+                            document.getElementById("loader").style.display = "none";
+                            checkCaches();
+                        });
+                    })
+                    .catch(err => {
+                        console.error("❌ SW xato:", err);
+                        updateStatus("sw", "error", "Xatolik: " + err.message);
+                        document.getElementById("loader").style.display = "none";
+                    });
+            });
+        } else {
+            updateStatus("sw", "error", "Service Worker qo'llab-quvvatlanmaydi");
+            document.getElementById("loader").style.display = "none";
+        }
+        
+        // Status yangilash funksiyasi
+        function updateStatus(type, status, message) {
+            const dot = document.getElementById(`${type}-dot`);
+            const text = document.getElementById(`${type}-status`);
+            
+            dot.className = "status-dot";
+            if (status === "active") {
+                dot.classList.add("active");
+            } else if (status === "error") {
+                dot.classList.add("error");
+            }
+            
+            text.textContent = message;
+        }
+        
+        // Cache'larni tekshirish
+        async function checkCaches() {
+            try {
+                const cacheNames = await caches.keys();
+                const cacheList = document.getElementById("cache-list");
+                
+                if (cacheNames.length > 0) {
+                    updateStatus("cache", "active", `${cacheNames.length} ta cache topildi`);
+                    
+                    let html = "";
+                    for (const cacheName of cacheNames) {
+                        const cache = await caches.open(cacheName);
+                        const keys = await cache.keys();
+                        html += `<div class="cache-item"><strong>${cacheName}</strong>: ${keys.length} ta fayl</div>`;
+                        
+                        keys.forEach(request => {
+                            html += `<div class="cache-item" style="margin-left: 20px; font-size: 12px;">📄 ${request.url.split('/').pop() || '/'}</div>`;
+                        });
+                    }
+                    
+                    cacheList.innerHTML = html;
+                    cacheList.style.display = "block";
+                } else {
+                    updateStatus("cache", "error", "Cache topilmadi");
+                    cacheList.style.display = "none";
+                }
+            } catch (err) {
+                console.error("Cache xato:", err);
+                updateStatus("cache", "error", "Cache tekshirishda xatolik");
+            }
+        }
+        
+        // SW ni yangilash
+        async function updateSW() {
+            try {
+                const registration = await navigator.serviceWorker.getRegistration();
+                if (registration) {
+                    await registration.update();
+                    alert("✅ Service Worker yangilandi!");
+                    location.reload();
+                }
+            } catch (err) {
+                alert("❌ Xatolik: " + err.message);
+            }
+        }
+        
+        // Hammasini tozalash
+        async function clearAll() {
+            if (!confirm("Barcha cache va Service Worker o'chirilsinmi?")) return;
+            
+            try {
+                // Cache'larni tozalash
+                const cacheNames = await caches.keys();
+                await Promise.all(cacheNames.map(name => caches.delete(name)));
+                
+                // SW ni o'chirish
+                const registrations = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(registrations.map(reg => reg.unregister()));
+                
+                alert("✅ Hammasi tozalandi! Sahifa qayta yuklanadi.");
+                location.reload();
+            } catch (err) {
+                alert("❌ Xatolik: " + err.message);
+            }
+        }
+        
+        // Tarmoq holatini kuzatish
+        function updateNetworkStatus() {
+            const status = navigator.onLine ? "Online ✅" : "Offline ⚠️";
+            const statusType = navigator.onLine ? "active" : "error";
+            updateStatus("network", statusType, status);
+        }
+        
+        window.addEventListener("online", updateNetworkStatus);
+        window.addEventListener("offline", updateNetworkStatus);
+        updateNetworkStatus();
+    </script>
+</body>
+</html>
